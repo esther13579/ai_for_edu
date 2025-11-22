@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 備課資源專區 | 翻轉教育</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- 引入 PapaParse (用於解析 CSV) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .modal-content-enter { animation: zoom-in 0.2s ease-out forwards; }
+        @keyframes zoom-in { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        
+        /* 載入中動畫 */
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: #3b82f6;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans text-slate-900">
+
+    <!-- 1. Hero Section -->
+    <header class="relative bg-blue-700 text-white overflow-hidden">
+        <div class="absolute inset-0 opacity-10" style="background-image: url('https://www.transparenttextures.com/patterns/cubes.png');"></div>
+        <div class="absolute -right-20 -top-20 w-96 h-96 bg-blue-500 rounded-full blur-3xl opacity-50 pointer-events-none"></div>
+        <div class="absolute -left-20 bottom-0 w-72 h-72 bg-indigo-500 rounded-full blur-3xl opacity-50 pointer-events-none"></div>
+        
+        <div class="relative max-w-4xl mx-auto px-4 py-12 md:py-16 text-center">
+            <div class="inline-flex items-center gap-1 px-3 py-1 bg-blue-500/30 backdrop-blur-md border border-blue-400/50 rounded-full text-blue-100 text-sm font-medium mb-6">
+                <i data-lucide="bot" class="w-4 h-4"></i> 讓科技為教學賦能
+            </div>
+            <h1 class="text-3xl md:text-5xl font-extrabold mb-6 tracking-tight leading-tight">
+                AI 備課神隊友<br/>
+                <span class="text-blue-200">翻轉老師的備課時光</span>
+            </h1>
+            <p class="text-blue-100 text-base md:text-lg max-w-2xl mx-auto mb-10 leading-relaxed">
+                匯集教案範本、實戰指令 (Prompt)、工具教學，<br class="hidden md:block"/>我們幫您解決繁瑣的行政與備課，讓您把時間留給學生。
+            </p>
+            <div class="max-w-xl mx-auto relative group">
+                <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <i data-lucide="search" class="text-slate-400 w-5 h-5"></i>
+                </div>
+                <input type="text" id="hero-search" placeholder="搜尋資源：ChatGPT, 國文, 評量, 學習單..." class="w-full pl-12 pr-4 py-4 rounded-full bg-white text-slate-800 shadow-2xl focus:outline-none focus:ring-4 focus:ring-blue-400/50 transition-all text-base">
+            </div>
+        </div>
+    </header>
+
+    <!-- 2. Bulletin Board -->
+    <div class="bg-white border-b border-slate-100 shadow-sm relative z-20">
+        <div class="max-w-6xl mx-auto px-4 py-3">
+            <div class="flex flex-col md:flex-row items-start md:items-center gap-4 bg-white rounded-xl border border-slate-200 p-2 md:p-3">
+                <div class="flex items-center gap-2 text-blue-600 font-bold whitespace-nowrap bg-blue-50 px-3 py-1.5 rounded-lg">
+                    <i data-lucide="bell" class="w-4 h-4"></i>
+                    <span class="text-sm">最新與推薦</span>
+                </div>
+                <div id="bulletin-content" class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2 w-full min-h-[24px]">
+                    <!-- Loading State for Bulletin -->
+                    <div class="text-slate-400 text-sm animate-pulse">載入最新快訊中...</div>
+                </div>
+                <a href="https://flipedu.parenting.com.tw/articles/category/35" target="_blank" class="hidden md:flex items-center gap-1 text-xs text-slate-400 hover:text-blue-600 whitespace-nowrap transition-colors pl-4 border-l border-slate-100">
+                    查看更多 <i data-lucide="chevron-right" class="w-3 h-3"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Filter Bar -->
+    <section class="max-w-6xl mx-auto px-4 mb-8 mt-8 sticky top-0 z-30 transition-all duration-300">
+        <div class="bg-white/90 backdrop-blur-md rounded-2xl shadow-lg border border-slate-200 p-4">
+            <div class="flex overflow-x-auto pb-2 md:pb-0 gap-2 md:justify-center border-b border-slate-100 mb-4 no-scrollbar" id="aspect-tabs">
+                <!-- Tabs rendered by JS -->
+            </div>
+            <div class="flex flex-col md:flex-row gap-4 items-center justify-between pt-2">
+                <div class="text-slate-500 text-sm w-full md:w-auto mb-2 md:mb-0 text-center md:text-left flex items-center gap-2 justify-center md:justify-start">
+                    <i data-lucide="filter" class="w-4 h-4"></i> 透過標籤快速篩選：
+                </div>
+                <div class="flex gap-2 w-full md:w-auto overflow-x-auto pb-2 md:pb-0 no-scrollbar">
+                    <select id="filter-subject" class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer hover:bg-slate-100 transition-colors min-w-[100px]">
+                        <option value="all">所有科目</option>
+                        <option value="chinese">國文</option>
+                        <option value="english">英文</option>
+                        <option value="math">數學</option>
+                        <option value="special">特教</option>
+                        <option value="general">通用</option>
+                    </select>
+                    <select id="filter-grade" class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer hover:bg-slate-100 transition-colors min-w-[100px]">
+                        <option value="all">所有學層</option>
+                        <option value="primary">國小</option>
+                        <option value="secondary">國高中</option>
+                    </select>
+                    <select id="filter-tool" class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer hover:bg-slate-100 transition-colors min-w-[100px]">
+                        <option value="all">所有工具</option>
+                        <option value="chatgpt">ChatGPT</option>
+                        <option value="gamma">Gamma</option>
+                        <option value="claude">Claude</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. Main Content -->
+    <main class="max-w-6xl mx-auto px-4 pb-20 min-h-[500px]">
+        <div class="flex justify-between items-end mb-6">
+            <div>
+                <h2 class="text-xl font-bold text-slate-800" id="list-title">精選 AI 資源</h2>
+                <p class="text-slate-500 text-sm" id="list-count">資料載入中...</p>
+            </div>
+        </div>
+
+        <!-- Loading Indicator -->
+        <div id="loading-indicator" class="flex flex-col items-center justify-center py-20">
+            <div class="spinner mb-4"></div>
+            <p class="text-slate-500 font-medium">正在從雲端資料庫讀取...</p>
+        </div>
+
+        <!-- Grid Container -->
+        <div id="resource-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 hidden">
+            <!-- Items rendered by JS -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="hidden text-center py-20 bg-white rounded-2xl border border-dashed border-slate-300">
+            <p class="text-lg text-slate-500 mb-2">找不到符合條件的資源</p>
+            <button id="clear-filters-btn" class="text-blue-600 font-bold hover:underline">清除所有篩選條件</button>
+        </div>
+    </main>
+
+    <!-- 5. CTA Section -->
+    <section class="bg-slate-900 text-white py-12 px-4 rounded-t-3xl mx-auto max-w-7xl">
+        <div class="max-w-4xl mx-auto text-center">
+            <div class="w-14 h-14 bg-gradient-to-br from-amber-400 to-orange-500 rounded-2xl mx-auto mb-4 rotate-12 flex items-center justify-center shadow-2xl shadow-orange-500/20">
+                <i data-lucide="sparkles" class="text-white w-8 h-8"></i>
+            </div>
+            <h2 class="text-2xl md:text-3xl font-bold mb-4">不想每篇教案都卡關？</h2>
+            <p class="text-slate-300 text-base md:text-lg mb-8 max-w-2xl mx-auto">
+                加入翻轉教育 365 訂戶，解鎖所有 AI 實戰工作坊回放、下載獨家指令懶人包。
+            </p>
+            <a href="https://flipedu.parenting.com.tw/subscribe" target="_blank" class="inline-block bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white text-lg font-bold py-3 px-8 rounded-full shadow-lg shadow-orange-500/30 transition-transform hover:scale-105">
+                每天 1 元，立即升級教學力
+            </a>
+        </div>
+    </section>
+
+    <!-- 6. Footer -->
+    <footer class="bg-white border-t border-slate-200 py-6">
+        <div class="max-w-6xl mx-auto px-4 text-center text-slate-500 text-sm">
+            <p>&copy; 2025 親子天下翻轉教育. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- 7. Modal -->
+    <div id="modal-overlay" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div id="modal-content" class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl relative">
+            <button onclick="closeModal()" class="absolute top-4 right-4 z-10 bg-black/20 hover:bg-black/40 rounded-full p-1 text-white transition-colors">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+            <div class="h-40 relative">
+               <img id="modal-image" src="" alt="" class="w-full h-full object-cover">
+               <div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex items-end p-6">
+                 <h2 id="modal-title" class="text-white text-xl font-bold leading-tight">Title</h2>
+               </div>
+            </div>
+            <div class="p-6">
+               <div id="modal-lock-msg" class="hidden mb-4">
+                   <div class="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-2 text-amber-600">
+                        <i data-lucide="lock" class="w-6 h-6"></i>
+                   </div>
+                   <h3 class="text-center text-lg font-bold text-slate-800">此為訂戶限定資源</h3>
+               </div>
+               <p id="modal-desc" class="text-slate-600 mb-6 leading-relaxed">Description</p>
+               <a id="modal-btn" href="#" target="_blank" class="block w-full text-center py-3 rounded-xl font-bold transition-colors">Button</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 配置：Google Sheet CSV 網址 ---
+        const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRL2WP-jbrB8chcBWqWh8Aax_dSBDw-kbM03GB6bt_dk7fQfUgtMGuYe94W-yqb8Y0JjWX89PINf817/pub?output=csv';
+
+        // --- 變數 ---
+        let resources = [];
+        let currentState = { aspect: 'all', search: '', subject: 'all', grade: 'all', tool: 'all' };
+        const aspects = [
+            { id: 'all', label: '全部', icon: 'file-text' },
+            { id: 'spark', label: '備靈感', icon: 'sparkles' },
+            { id: 'material', label: '備教材', icon: 'book-open' },
+            { id: 'activity', label: '備活動', icon: 'users' },
+            { id: 'assessment', label: '備評量', icon: 'pen-tool' },
+            { id: 'admin', label: '備行政', icon: 'school' }
+        ];
+
+        // --- 初始化 ---
+        document.addEventListener('DOMContentLoaded', () => {
+            init();
+        });
+
+        function init() {
+            renderTabs();
+            // 使用 PapaParse 讀取 CSV
+            Papa.parse(SHEET_CSV_URL, {
+                download: true,
+                header: true,
+                complete: function(results) {
+                    // 資料清理：排除空行，轉換型別
+                    resources = results.data
+                        .filter(item => item.title && item.title.trim() !== '') // 確保標題不為空
+                        .map(item => ({
+                            ...item,
+                            id: item.id || Math.random(), // 確保有 ID
+                            featured: item.featured === 'TRUE' || item.featured === 'true', // 字串轉布林
+                        }));
+
+                    console.log("資料載入成功:", resources.length, "筆");
+                    
+                    // 隱藏 Loading，顯示內容
+                    document.getElementById('loading-indicator').classList.add('hidden');
+                    document.getElementById('resource-grid').classList.remove('hidden');
+                    
+                    renderGrid();
+                    renderBulletin();
+                },
+                error: function(err) {
+                    console.error("CSV 讀取失敗:", err);
+                    document.getElementById('list-count').textContent = "資料讀取失敗，請檢查網路或連結。";
+                }
+            });
+
+            setupEventListeners();
+        }
+
+        // --- 渲染函數 ---
+        function renderTabs() {
+            const container = document.getElementById('aspect-tabs');
+            container.innerHTML = aspects.map(aspect => {
+                const isActive = currentState.aspect === aspect.id;
+                const activeClass = isActive ? "bg-blue-600 text-white shadow-lg scale-105" : "bg-white text-slate-600 hover:bg-blue-50 border border-slate-200";
+                return `
+                    <div onclick="setAspect('${aspect.id}')" class="${activeClass} flex flex-col items-center p-3 rounded-xl transition-all cursor-pointer min-w-[80px] flex-shrink-0">
+                        <i data-lucide="${aspect.icon}" class="mb-2 w-6 h-6"></i>
+                        <span class="text-sm font-medium">${aspect.label}</span>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function renderGrid() {
+            const grid = document.getElementById('resource-grid');
+            const emptyState = document.getElementById('empty-state');
+            const listTitle = document.getElementById('list-title');
+            const listCount = document.getElementById('list-count');
+
+            const filtered = resources.filter(item => {
+                const matchAspect = currentState.aspect === 'all' || item.aspect === currentState.aspect || (currentState.aspect === 'activity' && item.aspect === 'diff');
+                const matchSearch = item.title.toLowerCase().includes(currentState.search.toLowerCase()) || item.desc.toLowerCase().includes(currentState.search.toLowerCase());
+                const matchSubject = currentState.subject === 'all' || item.subject === currentState.subject;
+                const matchGrade = currentState.grade === 'all' || item.grade === currentState.grade;
+                const matchTool = currentState.tool === 'all' || item.tool === currentState.tool;
+                return matchAspect && matchSearch && matchSubject && matchGrade && matchTool;
+            });
+
+            const currentAspectLabel = aspects.find(a => a.id === currentState.aspect)?.label || '資源';
+            listTitle.textContent = currentState.aspect === 'all' ? '精選 AI 資源' : `${currentAspectLabel}資源`;
+            listCount.textContent = `共 ${filtered.length} 筆資料`;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                grid.innerHTML = filtered.map(item => {
+                    let badgeHtml = '', badgeColor = '';
+                    if (item.level === 'subscriber') {
+                        badgeHtml = `<span class="bg-amber-100 text-amber-800 text-xs px-2 py-1 rounded-full flex items-center gap-1 font-bold"><i data-lucide="lock" class="w-3 h-3"></i> 訂戶限定</span>`;
+                        badgeColor = 'bg-amber-400';
+                    } else if (item.level === 'member') {
+                        badgeHtml = `<span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full flex items-center gap-1 font-bold"><i data-lucide="users" class="w-3 h-3"></i> 會員專屬</span>`;
+                        badgeColor = 'bg-blue-400';
+                    } else {
+                        badgeHtml = `<span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full font-bold">免費資源</span>`;
+                        badgeColor = 'bg-green-400';
+                    }
+
+                    let tagsHtml = '';
+                    const subMap = {chinese:'國文', english:'英文', math:'數學', special:'特教', general:'通用'};
+                    if (item.subject && item.subject !== 'general') tagsHtml += `<span class="text-[10px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded uppercase tracking-wider mr-1">${subMap[item.subject] || item.subject}</span>`;
+                    if (item.grade && item.grade !== 'all') tagsHtml += `<span class="text-[10px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded uppercase tracking-wider">${item.grade === 'primary' ? '國小' : '中學'}</span>`;
+
+                    const aspectLabel = aspects.find(a => a.id === item.aspect)?.label || '資源';
+
+                    return `
+                    <div onclick="openModal('${item.id}')" class="group bg-white rounded-2xl overflow-hidden border border-slate-100 shadow-sm hover:shadow-xl transition-all cursor-pointer flex flex-col h-full relative">
+                        <div class="relative h-40 overflow-hidden bg-slate-100">
+                            <img src="${item.image}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.src='https://images.unsplash.com/photo-1456324504439-367cee13d656?auto=format&fit=crop&q=80&w=500'">
+                            <div class="absolute top-3 right-3">${badgeHtml}</div>
+                            <div class="absolute bottom-3 left-3 bg-black/50 backdrop-blur-sm text-white text-xs px-2 py-1 rounded flex items-center gap-1">
+                                <i data-lucide="${item.category === 'video' ? 'play-circle' : item.category === 'tool' ? 'sparkles' : 'file-text'}" class="w-3 h-3"></i>
+                                ${item.category === 'video' ? '影音' : item.category === 'tool' ? '工具' : '文章'}
+                            </div>
+                        </div>
+                        <div class="p-5 flex flex-col flex-grow">
+                            <div class="flex gap-1 mb-2">${tagsHtml}</div>
+                            <h3 class="font-bold text-slate-800 text-lg leading-tight mb-2 group-hover:text-blue-600 transition-colors">${item.title}</h3>
+                            <p class="text-slate-500 text-sm mb-4 flex-grow line-clamp-2">${item.desc}</p>
+                            <div class="mt-auto pt-4 border-t border-slate-100 flex justify-between items-center">
+                                <span class="text-xs text-slate-400 font-medium flex items-center gap-1">
+                                    <span class="w-2 h-2 rounded-full ${badgeColor}"></span>
+                                    ${aspectLabel.replace('備', '')}
+                                </span>
+                                <i data-lucide="${item.level === 'subscriber' ? 'lock' : item.level === 'member' ? 'download' : 'chevron-right'}" class="w-4 h-4 text-slate-300 group-hover:text-blue-500 transition-colors"></i>
+                            </div>
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+            lucide.createIcons();
+        }
+
+        function renderBulletin() {
+            const container = document.getElementById('bulletin-content');
+            const featured = resources.filter(r => r.featured).slice(0, 2);
+            if (featured.length === 0) {
+                container.innerHTML = '<div class="text-slate-400 text-sm pl-2">暫無快訊</div>';
+                return;
+            }
+            container.innerHTML = featured.map((item, idx) => `
+                <div onclick="openModal('${item.id}')" class="flex items-center gap-3 cursor-pointer group hover:bg-slate-50 p-1 rounded transition-colors">
+                    <span class="bg-amber-100 text-amber-700 text-[10px] px-1.5 py-0.5 rounded font-bold whitespace-nowrap">${idx === 0 ? 'HOT' : 'NEW'}</span>
+                    <span class="text-slate-700 text-sm group-hover:text-blue-600 truncate transition-colors">${item.title}</span>
+                    <span class="text-slate-400 text-xs ml-auto whitespace-nowrap hidden sm:block">${item.date}</span>
+                </div>
+            `).join('');
+        }
+
+        // --- 互動控制 ---
+        function setAspect(id) {
+            currentState.aspect = id;
+            renderTabs();
+            renderGrid();
+        }
+
+        function openModal(id) {
+            // 注意：因為 id 可能是字串或數字，這裡用 loose comparison (==)
+            const item = resources.find(r => r.id == id);
+            if (!item) return;
+
+            document.getElementById('modal-image').src = item.image;
+            document.getElementById('modal-image').onerror = function() { this.src='https://images.unsplash.com/photo-1456324504439-367cee13d656?auto=format&fit=crop&q=80&w=500'; };
+            document.getElementById('modal-title').textContent = item.title;
+            document.getElementById('modal-desc').textContent = item.desc;
+            
+            const btn = document.getElementById('modal-btn');
+            const lockMsg = document.getElementById('modal-lock-msg');
+            
+            if (item.level === 'subscriber') {
+                lockMsg.classList.remove('hidden');
+                btn.textContent = '立即訂閱 (每天 1 元)';
+                btn.className = "block w-full text-center py-3 rounded-xl font-bold text-white bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 shadow-lg shadow-orange-200";
+                btn.href = "https://flipedu.parenting.com.tw/subscribe"; 
+            } else if (item.level === 'member') {
+                lockMsg.classList.add('hidden');
+                btn.textContent = '免費註冊/登入後下載';
+                btn.className = "block w-full text-center py-3 rounded-xl font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-lg shadow-blue-200";
+                btn.href = "https://flipedu.parenting.com.tw/login";
+            } else {
+                lockMsg.classList.add('hidden');
+                btn.textContent = '前往閱讀資源';
+                btn.className = "block w-full text-center py-3 rounded-xl font-bold text-white bg-slate-800 hover:bg-slate-900";
+                btn.href = item.link || '#';
+            }
+
+            document.getElementById('modal-overlay').classList.remove('hidden');
+            document.getElementById('modal-content').classList.add('modal-content-enter');
+        }
+
+        function closeModal() {
+            document.getElementById('modal-overlay').classList.add('hidden');
+        }
+
+        function setupEventListeners() {
+            const handleSearch = (e) => { currentState.search = e.target.value; renderGrid(); };
+            document.getElementById('hero-search').addEventListener('input', handleSearch);
+            document.getElementById('filter-subject').addEventListener('change', (e) => { currentState.subject = e.target.value; renderGrid(); });
+            document.getElementById('filter-grade').addEventListener('change', (e) => { currentState.grade = e.target.value; renderGrid(); });
+            document.getElementById('filter-tool').addEventListener('change', (e) => { currentState.tool = e.target.value; renderGrid(); });
+
+            document.getElementById('clear-filters-btn').addEventListener('click', () => {
+                currentState = { aspect: 'all', search: '', subject: 'all', grade: 'all', tool: 'all' };
+                document.getElementById('hero-search').value = '';
+                document.getElementById('filter-subject').value = 'all';
+                document.getElementById('filter-grade').value = 'all';
+                document.getElementById('filter-tool').value = 'all';
+                renderTabs();
+                renderGrid();
+            });
+
+            document.getElementById('modal-overlay').addEventListener('click', (e) => {
+                if (e.target.id === 'modal-overlay') closeModal();
+            });
+        }
+    </script>
+</body>
+</html>
